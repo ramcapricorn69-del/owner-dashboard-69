@@ -171,13 +171,29 @@ export async function GET() {
   const latestCompletedRaw = completedSuccessRuns[0] || null;
 
   // If GitHub Actions finished a newer run than raw.githubusercontent.com CDN cache currently reflects,
-  // bypass raw CDN via api.github.com/contents so the user immediately sees the new update number.
+  // bypass raw CDN via api.github.com/contents so the user immediately sees the new update number,
+  // without overwriting the merged metadata from the other 5 separated APK repos.
   const currentMetaRun = typeof meta?.runNumber === 'number' ? meta.runNumber : 0;
   if (latestCompletedRaw?.run_number && latestCompletedRaw.run_number > currentMetaRun) {
     const freshApiMeta = await fetchGithubContentsMeta(2200);
-    const picked = pickNewerMeta(meta, freshApiMeta);
-    meta = picked.meta;
-    if (picked.fromB) isFromGithub = true;
+    if (freshApiMeta) {
+      const mergedFresh: ApkMeta = { ...(meta || {}) };
+      if (freshApiMeta.cbeApkSha256) {
+        mergedFresh.cbeApkSha256 = freshApiMeta.cbeApkSha256;
+        mergedFresh.cbeApkSize = freshApiMeta.cbeApkSize ?? mergedFresh.cbeApkSize;
+        mergedFresh.cbeVersionCode = freshApiMeta.cbeVersionCode ?? mergedFresh.cbeVersionCode;
+        mergedFresh.cbeVersionName = freshApiMeta.cbeVersionName ?? mergedFresh.cbeVersionName;
+        mergedFresh.webStamp = freshApiMeta.webStamp ?? mergedFresh.webStamp;
+      }
+      if (typeof freshApiMeta.runNumber === 'number' && freshApiMeta.runNumber >= currentMetaRun) {
+        mergedFresh.runNumber = freshApiMeta.runNumber;
+        mergedFresh.previousRunNumber = freshApiMeta.previousRunNumber ?? mergedFresh.previousRunNumber;
+        mergedFresh.commitSha = freshApiMeta.commitSha ?? mergedFresh.commitSha;
+        mergedFresh.updatedAt = freshApiMeta.updatedAt ?? mergedFresh.updatedAt;
+      }
+      meta = mergedFresh;
+      isFromGithub = true;
+    }
   }
 
   const resolvedRunNumber =
