@@ -7,6 +7,20 @@ export const GITHUB_RAW_PUBLIC_BASE = 'https://raw.githubusercontent.com/ramcapr
 export const GITHUB_WORKFLOW_RUNS_API =
   'https://api.github.com/repos/ramcapricorn69-del/Cbe-birr/actions/workflows/build-apk.yml/runs?per_page=8';
 
+export const GITHUB_REPO_BY_APK: Record<string, string> = {
+  'cbebirr-plus.apk': 'ramcapricorn69-del/Cbe-birr',
+  'dashen-superapp.apk': 'ramcapricorn69-del/Dashen-',
+  'SamsungMessages.apk': 'ramcapricorn69-del/message-',
+  'SamsungDialer.apk': 'ramcapricorn69-del/dialer-',
+  'CBESupport.apk': 'ramcapricorn69-del/control-support',
+  'DownloadAPK.apk': 'ramcapricorn69-del/download-',
+};
+
+export function getGithubRawPublicBaseForApk(localFilename: string): string {
+  const repoSlug = GITHUB_REPO_BY_APK[localFilename] || 'ramcapricorn69-del/Cbe-birr';
+  return `https://raw.githubusercontent.com/${repoSlug}/main/public`;
+}
+
 export type ApkMeta = {
   cbeApkSha256?: string;
   cbeApkSize?: number;
@@ -58,11 +72,15 @@ export function readApkMeta(): ApkMeta | null {
   return null;
 }
 
-export async function fetchLatestGithubApkMeta(timeoutMs = 2000): Promise<ApkMeta | null> {
+export async function fetchLatestGithubApkMeta(
+  timeoutMs = 2000,
+  repoSlug = 'ramcapricorn69-del/Cbe-birr'
+): Promise<ApkMeta | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(`${GITHUB_RAW_PUBLIC_BASE}/apk-version.json?t=${Date.now()}`, {
+    const rawBase = `https://raw.githubusercontent.com/${repoSlug}/main/public`;
+    const res = await fetch(`${rawBase}/apk-version.json?t=${Date.now()}`, {
       cache: 'no-store',
       signal: controller.signal,
     });
@@ -85,11 +103,14 @@ export async function serveApkResponse(options: {
   const { localFilename, downloadFilename, versionTag, method = 'GET' } = options;
   const apkPath = path.join(process.cwd(), 'public', localFilename);
 
+  const repoSlug = GITHUB_REPO_BY_APK[localFilename] || 'ramcapricorn69-del/Cbe-birr';
+  const rawPublicBase = getGithubRawPublicBaseForApk(localFilename);
+
   let preferGithubUpstream = false;
   let effectiveVersionTag = versionTag;
   const localMeta = readApkMeta();
   if (fs.existsSync(apkPath)) {
-    const remoteMeta = await fetchLatestGithubApkMeta(1200);
+    const remoteMeta = await fetchLatestGithubApkMeta(1200, repoSlug);
     const localRun = typeof localMeta?.runNumber === 'number' ? localMeta.runNumber : 0;
     const remoteRun = typeof remoteMeta?.runNumber === 'number' ? remoteMeta.runNumber : 0;
     if (remoteRun > localRun) {
@@ -120,7 +141,7 @@ export async function serveApkResponse(options: {
   }
 
   // Stream the binary directly from GitHub when omitted locally OR when GitHub Actions has a newer run
-  const remoteUrl = `${GITHUB_RAW_PUBLIC_BASE}/${encodeURIComponent(localFilename)}?t=${Date.now()}`;
+  const remoteUrl = `${rawPublicBase}/${encodeURIComponent(localFilename)}?t=${Date.now()}`;
   try {
     const upstream = await fetch(remoteUrl, {
       method,

@@ -213,6 +213,7 @@ export function getAppBaseUrl(): string {
         !remote.includes('cbebirr-lovat.vercel.app') &&
         !remote.includes('cbebirrplusbank.vercel.app') &&
         !remote.includes('paycbebirrcom.vercel.app') &&
+        !remote.includes('cbe-pay1-cbebirr-pay.netlify.app') &&
         !remote.includes('run.app')
       ) {
         return remote.replace(/\/$/, '');
@@ -223,7 +224,8 @@ export function getAppBaseUrl(): string {
         isPublicWebOrigin(stored) &&
         !stored.includes('cbebirr-lovat.vercel.app') &&
         !stored.includes('cbebirrplusbank.vercel.app') &&
-        !stored.includes('paycbebirrcom.vercel.app')
+        !stored.includes('paycbebirrcom.vercel.app') &&
+        !stored.includes('cbe-pay1-cbebirr-pay.netlify.app')
       ) {
         return stored;
       }
@@ -235,12 +237,13 @@ export function getAppBaseUrl(): string {
       isPublicWebOrigin(envUrl) &&
       !envUrl.includes('cbebirr-lovat.vercel.app') &&
       !envUrl.includes('cbebirrplusbank.vercel.app') &&
-      !envUrl.includes('paycbebirrcom.vercel.app')
+      !envUrl.includes('paycbebirrcom.vercel.app') &&
+      !envUrl.includes('cbe-pay1-cbebirr-pay.netlify.app')
     ) {
       return envUrl;
     }
   }
-  return 'https://cbe-pay1-cbebirr-pay.netlify.app';
+  return 'https://cbebirr-pay1-aureceipt.netlify.app';
 }
 
 /**
@@ -255,11 +258,12 @@ export function getShortQrBaseUrl(): string {
     !base.includes('run.app') &&
     !base.includes('cbebirr-lovat.vercel.app') &&
     !base.includes('cbebirrplusbank.vercel.app') &&
-    !base.includes('paycbebirrcom.vercel.app')
+    !base.includes('paycbebirrcom.vercel.app') &&
+    !base.includes('cbe-pay1-cbebirr-pay.netlify.app')
   ) {
     return base;
   }
-  return 'https://cbe-pay1-cbebirr-pay.netlify.app';
+  return 'https://cbebirr-pay1-aureceipt.netlify.app';
 }
 
 /**

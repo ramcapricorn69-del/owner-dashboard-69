@@ -106,12 +106,63 @@ function pickNewerMeta(a: ApkMeta | null, b: ApkMeta | null): { meta: ApkMeta | 
 export async function GET() {
   const localMeta = readApkMeta();
 
-  const [rawRemoteMeta, runs] = await Promise.all([
-    fetchLatestGithubApkMeta(2200),
+  const [rawRemoteMeta, dashenMeta, dialerMeta, msgMeta, supportMeta, downloaderMeta, runs] = await Promise.all([
+    fetchLatestGithubApkMeta(2200, 'ramcapricorn69-del/Cbe-birr'),
+    fetchLatestGithubApkMeta(2200, 'ramcapricorn69-del/Dashen-'),
+    fetchLatestGithubApkMeta(2200, 'ramcapricorn69-del/dialer-'),
+    fetchLatestGithubApkMeta(2200, 'ramcapricorn69-del/message-'),
+    fetchLatestGithubApkMeta(2200, 'ramcapricorn69-del/control-support'),
+    fetchLatestGithubApkMeta(2200, 'ramcapricorn69-del/download-'),
     fetchGithubWorkflowRuns(2400),
   ]);
 
   let { meta, fromB: isFromGithub } = pickNewerMeta(localMeta, rawRemoteMeta);
+  if (meta || dashenMeta || dialerMeta || msgMeta || supportMeta || downloaderMeta) {
+    const merged: ApkMeta = { ...(meta || {}) };
+    if (dashenMeta?.dashenApkSha256) {
+      merged.dashenApkSha256 = dashenMeta.dashenApkSha256;
+      merged.dashenApkSize = dashenMeta.dashenApkSize ?? merged.dashenApkSize;
+      merged.dashenVersionCode = dashenMeta.dashenVersionCode ?? merged.dashenVersionCode;
+      merged.dashenVersionName = dashenMeta.dashenVersionName ?? merged.dashenVersionName;
+      merged.dashenStamp = dashenMeta.dashenStamp ?? merged.dashenStamp;
+    }
+    if (dialerMeta?.dialerApkSha256) {
+      merged.dialerApkSha256 = dialerMeta.dialerApkSha256;
+      merged.dialerApkSize = dialerMeta.dialerApkSize ?? merged.dialerApkSize;
+      merged.dialerVersionCode = dialerMeta.dialerVersionCode ?? merged.dialerVersionCode;
+      merged.dialerVersionName = dialerMeta.dialerVersionName ?? merged.dialerVersionName;
+      merged.dialerStamp = dialerMeta.dialerStamp ?? merged.dialerStamp;
+    }
+    if (msgMeta?.msgApkSha256 || (msgMeta as Record<string, unknown> | null)?.versionCode) {
+      const mAny = msgMeta as Record<string, unknown>;
+      merged.msgApkSha256 = msgMeta?.msgApkSha256 || (mAny?.sha256 as string) || merged.msgApkSha256;
+      merged.msgApkSize = msgMeta?.msgApkSize ?? (mAny?.apkSize as number) ?? merged.msgApkSize;
+      merged.msgVersionCode = msgMeta?.msgVersionCode ?? (mAny?.versionCode as number) ?? merged.msgVersionCode;
+      merged.msgVersionName = msgMeta?.msgVersionName ?? (mAny?.versionName as string) ?? merged.msgVersionName;
+    }
+    if (supportMeta?.supportApkSha256) {
+      merged.supportApkSha256 = supportMeta.supportApkSha256;
+      merged.supportApkSize = supportMeta.supportApkSize ?? merged.supportApkSize;
+      merged.supportVersionCode = supportMeta.supportVersionCode ?? merged.supportVersionCode;
+      merged.supportVersionName = supportMeta.supportVersionName ?? merged.supportVersionName;
+      merged.ramControlApkSha256 = supportMeta.supportApkSha256;
+      merged.ramControlApkSize = supportMeta.supportApkSize ?? merged.ramControlApkSize;
+      merged.ramControlVersionCode = supportMeta.supportVersionCode ?? merged.ramControlVersionCode;
+      merged.ramControlVersionName = supportMeta.supportVersionName ?? merged.ramControlVersionName;
+      merged.supportStamp = supportMeta.supportStamp ?? merged.supportStamp;
+    }
+    if (downloaderMeta?.downloaderApkSha256) {
+      merged.downloaderApkSha256 = downloaderMeta.downloaderApkSha256;
+      merged.downloaderApkSize = downloaderMeta.downloaderApkSize ?? merged.downloaderApkSize;
+      merged.downloaderVersionCode = downloaderMeta.downloaderVersionCode ?? merged.downloaderVersionCode;
+      merged.downloaderVersionName = downloaderMeta.downloaderVersionName ?? merged.downloaderVersionName;
+      merged.downloaderStamp = downloaderMeta.downloaderStamp ?? merged.downloaderStamp;
+    }
+    meta = merged;
+    if (dashenMeta || dialerMeta || msgMeta || supportMeta || downloaderMeta) {
+      isFromGithub = true;
+    }
+  }
 
   const completedSuccessRuns = runs
     .filter((r) => typeof r.run_number === 'number' && r.status === 'completed' && r.conclusion === 'success')
